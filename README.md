@@ -107,13 +107,54 @@ package-1.0.0.tar.gz
 ```
 
 Edge cases:
+
 - Modern sdists require `pyproject.toml`; legacy ones used `setup.py`
 - Must use POSIX.1-2001 pax tar format with UTF-8 filenames
 - PKG-INFO uses metadata version 2.2+, but historically **did not include dependencies** (that was setup.py's job)
 - The tarball must be readable by Python's standard `tarfile` module with `'r:gz'`
 
 References:
+
 - [Source distribution format - Python Packaging User Guide](https://packaging.python.org/en/latest/specifications/source-distribution-format/)
+
+### Conda (.conda, .tar.bz2)
+
+Conda packages can contain any language runtime or library, not just Python. Two formats exist: modern `.conda` and legacy `.tar.bz2`.
+
+**.conda format** (conda 4.7+):
+```
+package-1.0-py39_0.conda (ZIP, uncompressed outer container)
+├── info-*.tar.zst      (metadata, compressed separately)
+└── pkg-*.tar.zst       (package contents, compressed separately)
+```
+
+**.tar.bz2 format** (legacy):
+```
+package-1.0-py39_0.tar.bz2
+├── info/
+│   ├── index.json      (name, version, dependencies)
+│   ├── paths.json      (file list with hashes)
+│   ├── files           (simple file list)
+│   ├── LICENSE.txt
+│   └── recipe/         (build recipe)
+├── bin/
+└── lib/
+```
+
+Edge cases:
+
+- **.conda separates metadata from contents** for fast indexing without extracting the whole package
+- The outer `.conda` container is an **uncompressed ZIP**; inner tarballs use zstd
+- **Only files are stored**, not directories; empty directories cannot be created directly
+- `info/has_prefix` lists files with hardcoded build paths that need rewriting at install time
+- `info/paths.json` replaced separate `files`, `has_prefix`, `no_link` files (2016+)
+- **File paths use `/` delimiter even on Windows**
+- Build string (e.g., `py39_0`) encodes Python version and build number
+
+References:
+
+- [Conda package specification](https://docs.conda.io/projects/conda-build/en/stable/resources/package-spec.html)
+- [Packages - conda documentation](https://docs.conda.io/projects/conda/en/stable/user-guide/concepts/packages.html)
 
 ### Java JAR (.jar)
 
